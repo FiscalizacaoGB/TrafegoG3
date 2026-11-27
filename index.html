@@ -276,6 +276,25 @@
   .aviso-troca.ok{background:color-mix(in srgb,var(--verde) 12%,transparent);color:var(--verde)}
   .aviso-troca.ruim{background:color-mix(in srgb,var(--vermelho) 12%,transparent);color:var(--vermelho);font-weight:600}
   .aviso-troca.atencao{background:var(--aviso-bg);color:var(--aviso-txt)}
+  /* saúde do GPS (topo) */
+  .gps-saude{display:flex;flex-direction:column;line-height:1.15;padding:4px 10px 4px 9px;border-radius:8px;background:rgba(255,255,255,.08);border-left:4px solid var(--c,#4ADE80);font-size:11.5px;color:#D6E6EB;min-width:128px}
+  .gps-saude span{white-space:nowrap}
+  .gps-saude b{font:800 16px Montserrat,Arial,sans-serif;color:#fff}
+  .gps-saude.parado{background:#B3192E;color:#fff;animation:piscaGps 1.2s infinite}
+  @keyframes piscaGps{0%,100%{opacity:1}50%{opacity:.6}}
+  header .btn{white-space:nowrap}
+  @media (max-width:1500px){header{gap:10px;padding:10px 12px} header .btn{padding:6px 9px;font-size:13px} .relogio{font-size:20px}}
+  header .btn.voz-on{background:var(--marca-amarelo);border-color:var(--marca-amarelo);color:#002A35;font-weight:700}
+  /* pontualidade e histórico */
+  .pont-wrap{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:14px;align-items:start}
+  .pont-wrap .bloco{margin-bottom:0}
+  .dif{font:800 13px Montserrat,Arial,sans-serif;white-space:nowrap}
+  .dif.ruim{color:var(--vermelho)} .dif.bom{color:var(--verde)}
+  .mov{display:grid;grid-template-columns:52px 1fr auto;gap:8px;align-items:center;padding:7px 12px;border-bottom:1px solid var(--linha);cursor:pointer}
+  .mov:hover{background:var(--linha)}
+  .mov b{font:800 14px Montserrat,Arial,sans-serif}
+  .pont-nota{font-size:12px;color:var(--fraco);padding:0 0 10px}
+  @media (max-width:1100px){.pont-wrap{grid-template-columns:1fr}}
   @media (max-width:1300px){.kpis{grid-template-columns:repeat(4,minmax(0,1fr))} main{grid-template-columns:1fr} aside{position:static;max-height:none}}
 </style>
 </head>
@@ -296,8 +315,10 @@
     </div>
   </div>
   <div class="relogio" id="relogio">--:--:--</div>
+  <div class="gps-saude" id="gpsSaude" title="Última leitura do GPS (aba VF_frota). A integração lê de 5 em 5 min."><span>📡 GPS vFleets</span><b>--:--</b><span>aguardando…</span></div>
   <div class="esp"></div>
   <button class="btn som-off" id="btnSom" title="O navegador só toca som depois de um clique na página">🔇 Ativar som</button>
+  <button class="btn" id="btnVoz" title="Fala o alerta em voz alta quando ele abre (vale para este aparelho)">🗣 Voz desligada</button>
   <button class="btn" id="btnTela" title="Tela cheia (ideal para a TV)">⛶ Tela cheia</button>
   <button class="btn" id="btnTema" title="Alternar modo claro/escuro">🌙 Modo noite</button>
   <button class="btn" id="btnAtualizar">Atualizar</button>
@@ -308,6 +329,8 @@
   <button data-vista="operacao" class="ativo">🧭 Operação</button>
   <button data-vista="frota">🚌 Frota</button>
   <button data-vista="escalas">📋 Escalas <span class="n" id="nTrocas" style="display:none"></span></button>
+  <button data-vista="pontualidade">⏱ Pontualidade <span class="n" id="nAtraso" style="display:none;background:var(--vermelho)"></span></button>
+  <button data-vista="historico">📜 Histórico</button>
   <button data-vista="manutencao">🔧 Manutenção <span class="n" id="nRetidos" style="display:none;background:var(--vermelho)"></span></button>
   <button data-vista="acessos" id="abaAcessos" style="display:none;margin-left:auto">🔐 Pendentes de aprovação <span class="n" id="nAcessos" style="display:none;background:var(--vermelho)"></span></button>
   <button data-vista="cadastros" id="abaCadastros" style="margin-left:auto">⚙️ Cadastros <span class="n" id="nCad" style="display:none;background:var(--cinza)"></span></button>
@@ -334,6 +357,28 @@
 <main style="grid-template-columns:1fr">
   <section class="grade" id="grade"></section>
 </main>
+</div>
+
+<div id="vPontualidade" style="display:none" class="secao-tab">
+  <div class="avisos" id="pontAviso" style="padding:0 0 10px"></div>
+  <section class="op-kpis" id="pontKpis" style="padding:0 0 12px"></section>
+  <div class="pont-nota" id="pontNota"></div>
+  <div class="esc-barra" style="padding:0 0 10px">
+    <input type="search" id="pontBusca" placeholder="Buscar operação, veículo ou motorista…">
+    <label><input type="checkbox" id="pontProb"> Só atrasos e carros parados na garagem</label>
+    <label><input type="checkbox" id="pontAguard"> Mostrar as que ainda vão sair</label>
+    <span class="sub" id="pontConta"></span>
+  </div>
+  <div class="pont-wrap">
+    <div class="bloco"><h2>Saídas da garagem hoje <span id="nPont"></span></h2><div id="pontLista"></div></div>
+    <div class="bloco"><h2>Entradas e saídas (GPS) <span id="nMov"></span></h2><div id="movLista" style="max-height:72vh;overflow:auto"></div></div>
+  </div>
+</div>
+
+<div id="vHistorico" style="display:none" class="secao-tab">
+  <div class="esc-barra" style="padding:0 0 12px"><div class="dias" id="histDias"></div><span class="sub">Trocas de veículo e baixas de alertas, para conferência e passagem de turno.</span></div>
+  <div class="bloco"><h2>Trocas de veículo <span id="nHistTr"></span></h2><div id="histTrocas"></div></div>
+  <div class="bloco"><h2>Baixas de alertas <span id="nHistBx"></span></h2><div id="histBaixas"></div></div>
 </div>
 
 <div id="vManutencao" style="display:none" class="secao-tab">
@@ -541,6 +586,7 @@ function render(){
     `<button class="chip-info" data-info="${esc(i.id)}">${esc(i.titulo)}<span class="qtd">${i.tipo === 'texto' ? '!' : i.itens.length}</span></button>`).join('') : '';
   $('avisos').innerHTML = av.filter(a => !/Escala de hoje/.test(a)).map(a => `<div class="aviso">⚠ ${esc(a)}</div>`).join('');
   renderGrade(); renderOperacao(); renderAlertas(); renderManutencao(); renderCadastros(); renderAcessos();
+  renderGps(); renderPontualidade(); renderHistorico();
   const nTr = (dados.escalas || []).filter(e => e.substituido && e.dias >= 0).length;
   $('nTrocas').style.display = nTr ? '' : 'none'; $('nTrocas').textContent = nTr;
   $('nRetidos').style.display = k.RETIDO ? '' : 'none'; $('nRetidos').textContent = k.RETIDO;
@@ -575,7 +621,7 @@ function renderOperacao(){
       <td class="h">${esc(x.h)}<small>${x.dia ? x.dia + ' · ' : ''}${x.falta < 0 ? 'há ' + tempo(-x.falta) : 'em ' + tempo(x.falta)}</small></td>
       <td class="op">${esc(x.op)}<small>${esc(x.mot)}${x.local ? ' · ' + esc(x.local) : ''}</small></td>
       <td class="vc" data-v="${esc(x.veic)}">${vtxt(x.veic)}${x.substituido ? `<s>era ${vtxt(x.original)}</s>` : ''}</td>
-      <td><span class="badge" style="--c:${c}">${txt}${extra}</span>${x.abastecer ? ' <span class="badge" style="--c:var(--laranja)">⛽</span>' : ''}</td>
+      <td><span class="badge" style="--c:${c}">${txt}${extra}</span>${x.abastecer ? ' <span class="badge" style="--c:var(--laranja)">⛽</span>' : ''}${badgePont(x.pont)}</td>
       <td>${x.falta >= 0 && x.id ? `<button class="btn" data-troca="${esc(x.id)}">Trocar</button>` : ''}</td></tr>`;
   }).join('')}</tbody></table>` : '<div class="vazio">Nenhuma saída nas próximas horas.</div>';
   $('opSaidas').querySelectorAll('[data-troca]').forEach(b => b.onclick = ev => { ev.stopPropagation(); abrirTroca(b.dataset.troca); });
@@ -595,6 +641,158 @@ function renderOperacao(){
       <span class="li">${v.proxima ? 'livre até ' + hd(v.proxima.dia, v.proxima.h) : 'livre'}</span></div>`;
   }).join('') : '<div class="vazio">Nenhum carro livre na garagem agora.</div>';
 }
+
+/* ---------- saúde do GPS (topo) ---------- */
+function renderGps(){
+  const g = dados.gpsSaude, el = $('gpsSaude');
+  if (!g || !g.ultima) { el.className = 'gps-saude parado'; el.innerHTML = '<span>📡 GPS vFleets</span><b>sem leitura</b><span>confira a integração</span>'; return; }
+  const cor = { ok: '#4ADE80', atencao: '#F0DC14', parado: '#FF6B6B' }[g.nivel] || '#4ADE80';
+  el.className = 'gps-saude ' + g.nivel; el.style.setProperty('--c', cor);
+  const hojeBr = (dados.data || '').slice(0, 5);
+  el.innerHTML = `<span>📡 GPS vFleets</span><b>${esc(g.ultima)}${g.dia && g.dia !== hojeBr ? ' <small>' + esc(g.dia) + '</small>' : ''}</b><span>${g.nivel === 'parado' ? '⚠ parado há ' + tempo(g.idadeMin) : 'há ' + tempo(g.idadeMin) + ' · próx. ~' + esc(g.proxima)}</span>`;
+  el.title = g.nivel === 'parado' ? 'A VF_frota não recebe leitura nova há ' + tempo(g.idadeMin) + '. As posições do painel estão desatualizadas: avise quem cuida da integração.' : 'Última leitura do GPS às ' + g.ultima + '. A integração lê de 5 em 5 min.';
+}
+
+/* ---------- aba Pontualidade ---------- */
+const PONT = {
+  NO_HORARIO: ['No horário', 'var(--verde)'], ATRASADO: ['Saiu atrasado', 'var(--vermelho)'], NA_GARAGEM: ['Ainda na garagem', 'var(--laranja)'],
+  NAO_SAIU: ['Não saiu da garagem', 'var(--vermelho)'], JA_FORA: ['Já estava fora', 'var(--cinza)'], AGUARDANDO: ['Aguardando', 'var(--azul)'],
+  SEM_REGISTRO: ['Sem registro do GPS', 'var(--cinza)']
+};
+function badgePont(p){
+  if (!p) return '';
+  if (p.sit === 'NO_HORARIO') return ` <span class="badge" style="--c:var(--verde)">saiu ${esc(p.saida)}</span>`;
+  if (p.sit === 'ATRASADO') return ` <span class="badge" style="--c:var(--vermelho)">saiu ${esc(p.saida)} · +${p.atraso} min</span>`;
+  if (p.sit === 'NA_GARAGEM') return ` <span class="badge" style="--c:var(--laranja)">na garagem · limite ${esc(p.limite)}</span>`;
+  return '';
+}
+function difTxt(i){
+  if (i.atraso == null) return '';
+  const tol = (dados.pontualidade || {}).tolerancia || 5;
+  if (i.sit === 'NA_GARAGEM' || i.sit === 'NAO_SAIU') return `<span class="dif ruim">+${i.atraso} min</span>`;
+  return i.atraso > tol ? `<span class="dif ruim">+${i.atraso} min</span>` : i.atraso > 0 ? `<span class="dif bom">+${i.atraso} min</span>` : `<span class="dif bom">${-i.atraso} min antes</span>`;
+}
+function renderPontualidade(){
+  const P = dados.pontualidade || { itens: [], resumo: {} }, r = P.resumo || {};
+  const nAt = (r.ATRASADO || 0) + (r.NA_GARAGEM || 0) + (r.NAO_SAIU || 0);
+  $('nAtraso').style.display = nAt ? '' : 'none'; $('nAtraso').textContent = nAt;
+  $('pontAviso').innerHTML = P.ativo ? '' : '<div class="aviso">⚠ O registro de saídas ainda não foi ativado. Na planilha: <b>Escalas → Painel: ativar registro de saídas e pontualidade</b>. Sem ele, o painel só sabe quem está parado na garagem agora.</div>';
+  const k = [
+    ['PCT', 'Pontualidade', r.pct == null ? '—' : r.pct + '%', 'var(--marca-verde)'],
+    ['NO_HORARIO', 'No horário', r.NO_HORARIO || 0, 'var(--verde)'],
+    ['ATRASADO', 'Saíram atrasados', r.ATRASADO || 0, 'var(--vermelho)'],
+    ['NA_GARAGEM', 'Ainda na garagem', (r.NA_GARAGEM || 0) + (r.NAO_SAIU || 0), 'var(--laranja)'],
+    ['AGUARDANDO', 'Ainda vão sair', r.AGUARDANDO || 0, 'var(--azul)'],
+    ['JA_FORA', 'Já estavam fora', r.JA_FORA || 0, 'var(--cinza)'],
+    ['SEM_REGISTRO', 'Sem registro GPS', r.SEM_REGISTRO || 0, 'var(--cinza)']
+  ];
+  $('pontKpis').innerHTML = k.map(([id, l, n, c]) => `<div class="kpi" style="--c:${c}" data-pf="${id}"><div class="n">${n}</div><div class="l">${l}</div></div>`).join('');
+  $('pontNota').textContent = `Limite de saída = horário da escala − ${P.antecedencia || 30} min (por operação, coluna G "Saida_garagem_min" da aba Locais) · tolerância de ${P.tolerancia || 5} min, porque o GPS lê de 5 em 5 min · pontualidade = no horário ÷ (no horário + atrasados + não saiu). Linhas de retorno para Salvador começam fora da garagem e não entram.`;
+  const q = $('pontBusca').value.trim().toUpperCase(), prob = $('pontProb').checked, aguard = $('pontAguard').checked;
+  const lista = (P.itens || []).filter(i => !prob || ['ATRASADO', 'NA_GARAGEM', 'NAO_SAIU'].includes(i.sit))
+    .filter(i => aguard || prob || i.sit !== 'AGUARDANDO')
+    .filter(i => !q || [i.op, i.veic, ANT[i.veic] || '', i.mot, i.origem].join(' ').toUpperCase().includes(q));
+  $('pontConta').textContent = lista.length + ' saída(s)';
+  $('nPont').textContent = (r.avaliadas || 0) + ' avaliadas';
+  $('pontLista').innerHTML = lista.length ? `<table class="tab-op"><thead><tr><th>Horário</th><th>Operação · motorista</th><th>Veículo</th><th>Limite</th><th>Saída real</th><th>Diferença</th><th>Situação</th></tr></thead><tbody>${lista.map(i => {
+    const [t, c] = PONT[i.sit] || [i.sit, 'var(--cinza)'];
+    const ruim = ['ATRASADO', 'NA_GARAGEM', 'NAO_SAIU'].includes(i.sit);
+    return `<tr class="${ruim ? 'prob' : ''}" data-v="${esc(i.veic)}" style="cursor:pointer">
+      <td class="h">${esc(i.h)}</td><td class="op">${esc(i.op)}<small>${esc(i.mot)} · ${esc(i.origem)}</small></td>
+      <td class="vc">${vtxt(i.veic)}</td><td>${esc(i.limite)}</td><td><b>${esc(i.saida || '—')}</b></td><td>${difTxt(i)}</td>
+      <td><span class="badge" style="--c:${c}">${t}</span></td></tr>`;
+  }).join('')}</tbody></table>` : `<div class="vazio">${P.itens && P.itens.length ? 'Nenhuma saída neste filtro.' : 'Sem escalas de hoje para avaliar.'}</div>`;
+  const mv = dados.movimentos || [];
+  $('nMov').textContent = mv.length;
+  $('movLista').innerHTML = mv.length ? mv.map(m => `<div class="mov" data-v="${esc(m.veic)}"><b>${esc(m.h)}</b><span><b>${vtxt(m.veic)}</b></span>${m.tipo === 'SAIDA'
+    ? '<span class="badge" style="--c:var(--azul)">↗ saiu</span>' : '<span class="badge" style="--c:var(--verde)">↙ chegou</span>'}</div>`).join('')
+    : '<div class="vazio">Nenhuma entrada ou saída registrada hoje.</div>';
+}
+$('pontBusca').addEventListener('input', () => dados && renderPontualidade());
+$('pontProb').addEventListener('change', () => dados && renderPontualidade());
+$('pontAguard').addEventListener('change', () => dados && renderPontualidade());
+document.addEventListener('click', e => {
+  const k = e.target.closest('[data-pf]'); if (!k) return;
+  const f = k.dataset.pf;
+  $('pontProb').checked = ['ATRASADO', 'NA_GARAGEM'].includes(f);
+  $('pontAguard').checked = f === 'AGUARDANDO';
+  $('pontBusca').value = '';
+  renderPontualidade();
+});
+
+/* ---------- aba Histórico ---------- */
+let histDia = 0;
+function isoDia(n){
+  const [d, m, a] = (dados.data || '').split('/').map(Number);
+  const x = new Date(Date.UTC(a, m - 1, d) + n * 86400000);
+  return x.toISOString().slice(0, 10);
+}
+const RESP = { CONFIRMADO: 'Confirmou o mesmo veículo', ALTERADO: 'Trocou o veículo', CONTINUA: 'Continua inoperante', LIBERADO: 'Liberou o veículo' };
+function renderHistorico(){
+  const H = dados.historico || { trocas: [], baixas: [] }, dia = isoDia(histDia);
+  const tr = H.trocas.filter(x => x.dia === dia), bx = H.baixas.filter(x => x.dia === dia);
+  $('histDias').innerHTML = [[-1, 'Ontem'], [0, 'Hoje']].map(([d, l]) => {
+    const iso = isoDia(d), n = H.trocas.filter(x => x.dia === iso).length + H.baixas.filter(x => x.dia === iso).length;
+    return `<button data-hd="${d}" class="${histDia === d ? 'ativo' : ''}">${l}<small>${n}</small></button>`;
+  }).join('');
+  $('histDias').querySelectorAll('button').forEach(b => b.onclick = () => { histDia = +b.dataset.hd; renderHistorico(); });
+  const escTxt = x => { const d = x.data === dia ? '' : x.data.slice(8, 10) + '/' + x.data.slice(5, 7) + ' '; return esc(d + (x.h || '')) + ' · ' + esc(x.op || ''); };
+  $('nHistTr').textContent = tr.length;
+  $('histTrocas').innerHTML = tr.length ? `<table class="mt"><thead><tr><th>Quando</th><th>Escala</th><th>Veículo</th><th>Motivo</th><th>Quem</th><th>Onde</th></tr></thead><tbody>${tr.map(x =>
+    `<tr data-v="${esc(x.para)}"><td>${esc(x.quando.slice(11, 16))}</td><td>${escTxt(x)}</td><td class="vc">${vtxt(x.de)} → ${vtxt(x.para)}</td><td>${esc(x.motivo)}</td><td>${esc(x.operador)}</td><td><span class="sub">${x.via === 'alerta' ? 'baixa de alerta' : 'aba Escalas'}</span></td></tr>`).join('')}</tbody></table>`
+    : '<div class="vazio">Nenhuma troca de veículo neste dia.</div>';
+  $('nHistBx').textContent = bx.length;
+  $('histBaixas').innerHTML = bx.length ? `<table class="mt"><thead><tr><th>Quando</th><th>Alerta</th><th>Veículo</th><th>Escala</th><th>Resposta</th><th>Observação</th><th>Quem</th></tr></thead><tbody>${bx.map(x => {
+    const resp = x.status === 'EXPIRADO' ? '<span class="badge" style="--c:var(--cinza)">Expirou sem baixa</span>'
+      : esc(RESP[x.resposta] || x.resposta) + (x.resposta === 'ALTERADO' && x.novo ? ' → <b>' + vtxt(x.novo) + '</b>' : '');
+    return `<tr data-v="${esc(x.veic)}"><td>${esc(x.quando.slice(11, 16))}</td><td>${esc(TIPO_ALERTA[x.tipo] || x.tipo)}</td><td class="vc">${vtxt(x.veic)}</td><td>${x.tipo === 'INOPERANTE_12H' ? '—' : escTxt(x)}</td>
+      <td>${resp}</td><td>${esc(x.obs)}${x.adiadoPor ? `<br><span class="sub">deixado para depois por ${esc(x.adiadoPor)}</span>` : ''}</td><td>${esc(x.status === 'EXPIRADO' ? 'sistema' : x.operador)}</td></tr>`;
+  }).join('')}</tbody></table>` : '<div class="vazio">Nenhuma baixa de alerta neste dia.</div>';
+}
+
+/* ---------- voz (testar na TV) ---------- */
+let VOZ = false, vozTimer = null;
+try { VOZ = localStorage.getItem('vozFrota') === '1'; } catch (e) {}
+const temVoz = () => 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined';
+function vozPt(){
+  try { const vs = speechSynthesis.getVoices() || []; return vs.find(v => /pt[-_]BR/i.test(v.lang)) || vs.find(v => /^pt/i.test(v.lang)) || null; } catch (e) { return null; }
+}
+function falar(t){
+  if (!VOZ || !temVoz()) return false;
+  try {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(t);
+    u.lang = 'pt-BR'; u.rate = 0.95; u.volume = 1;
+    const v = vozPt(); if (v) u.voice = v;
+    speechSynthesis.speak(u);
+    return true;
+  } catch (e) { return false; }
+}
+function pararVoz(){ try { if (temVoz()) speechSynthesis.cancel(); } catch (e) {} }
+function horaFala(h){
+  const m = String(h || '').match(/(\d{1,2}):(\d{2})/); if (!m) return '';
+  const hh = +m[1], mm = +m[2];
+  return 'às ' + (hh === 0 ? 'meia-noite' : hh === 12 && !mm ? 'meio-dia' : hh + (mm ? ' e ' + mm : (hh === 1 ? ' hora' : ' horas'))) + (hh === 0 && mm ? ' e ' + mm : '');
+}
+function opFala(op){ return String(op || '').toLowerCase().replace(/\s+x\s+/g, ' para ').replace(/\s+-\s+/g, ', '); }
+function textoVoz(a){
+  if (a.tipo === 'INOPERANTE_12H') return `Atenção. Veículo ${a.veic}, inoperante há 12 horas. Confirme se ele continua inoperante.`;
+  const tipo = { FORA_DO_LOCAL: 'fora do local de partida', SEM_GPS: 'sem posição de GPS', VEICULO_RETIDO: 'retido pela manutenção e escalado',
+    VEICULO_INOPERANTE: 'inoperante e escalado', COMBUSTIVEL: 'precisa abastecer' }[a.tipo] || 'com alerta';
+  return `Atenção. Veículo ${a.veic}, ${tipo}. ${opFala(a.op)}, ${horaFala(a.h)}${a.dia ? ', ' + a.dia : ''}.`;
+}
+function atualizarBtnVoz(){ $('btnVoz').textContent = VOZ ? '🗣 Voz ligada' : '🗣 Voz desligada'; $('btnVoz').classList.toggle('voz-on', VOZ); }
+$('btnVoz').onclick = () => {
+  ativarSom();
+  if (!temVoz()) { VOZ = false; atualizarBtnVoz(); return toast('Este navegador não tem voz (síntese de fala). Teste em outro navegador.'); }
+  VOZ = !VOZ;
+  try { localStorage.setItem('vozFrota', VOZ ? '1' : '0'); } catch (e) {}
+  atualizarBtnVoz();
+  if (VOZ) { falar('Voz do painel ligada. Exemplo: atenção, veículo 7280, retido pela manutenção e escalado. Salvador para Camaçari, às 6 e 30.'); toast(vozPt() ? 'Voz ligada (' + vozPt().name + ').' : 'Voz ligada. Se não ouvir nada, este navegador não tem voz em português.'); }
+  else { pararVoz(); toast('Voz desligada neste aparelho.'); }
+};
+try { if (temVoz()) speechSynthesis.onvoiceschanged = () => {}; } catch (e) {}
+atualizarBtnVoz();
 
 /* ---------- aba Manutenção ---------- */
 function vencida(ps){
@@ -947,11 +1145,12 @@ function bip(freq, ini, dur){
 function tocar(){ if (audio && audio.state === 'running') { bip(880,0,.22); bip(660,.25,.22); bip(880,.5,.22); bip(660,.75,.22); } }
 function iniciarSirene(){
   pararSirene();
+  if (alertaAtual) { const a = alertaAtual; vozTimer = setTimeout(() => { if (alertaAtual && alertaAtual.id === a.id) falar(textoVoz(a)); }, BIPES_ALARME * 600 + 300); }
   if (SOM_ALARME && (!audio || audio.state !== 'running')) $('alSomAviso').textContent = 'Som desativado: clique em qualquer lugar para ativar.';
   if (SOM_ALARME && audio && audio.state === 'running') for (let i = 0; i < BIPES_ALARME; i++) bip(880, i * 0.6, 0.3);
   piscarTitulo(true);
 }
-function pararSirene(){ clearInterval(sirene); sirene = null; piscarTitulo(false); }
+function pararSirene(){ clearInterval(sirene); sirene = null; piscarTitulo(false); clearTimeout(vozTimer); pararVoz(); }
 let tituloTimer = null; const tituloOrig = document.title;
 function piscarTitulo(on){
   clearInterval(tituloTimer); document.title = tituloOrig;
@@ -974,7 +1173,7 @@ document.addEventListener('click', e => {
   if (la && !e.target.closest('a')) { const a = (dados.alertas || []).find(x => x.id === la.dataset.alerta); if (a && !alertaAtual && !ehConsulta()) abrirAlarme(a); return; }
   const bi = e.target.closest('[data-info]');
   if (bi) { abrirInfo(bi.dataset.info); return; }
-  const k = e.target.closest('.kpi');
+  const k = e.target.closest('.kpi[data-k]');
   if (k) { filtro = filtro === k.dataset.k ? 'RODAM' : k.dataset.k; render(); return; }
   if (e.target.closest('a')) return;
   const c = e.target.closest('[data-v]');
@@ -999,6 +1198,7 @@ function abrirVeiculo(num){
     </table>
     ${v.retencao ? `<div class="secao">Retenção</div><table class="tab">${linha('Defeito', esc(v.retencao.defeito))}${linha('Status', esc(v.retencao.status))}${linha('Responsável', esc(v.retencao.resp))}${linha('Entrada · previsão', esc(v.retencao.entrada) + (v.retencao.ps ? ' · ' + esc(v.retencao.ps) : ''))}${linha('Dias retido', esc(v.retencao.dr))}${linha('Almoxarifado', esc(v.retencao.almox))}</table>` : ''}
     ${v.manual ? `<div class="secao">Inoperante (manual)</div><table class="tab">${linha('Motivo', esc(v.manual.motivo))}${linha('Por', esc(v.manual.operador) + ' · ' + esc(v.manual.quando))}</table>` : ''}
+    ${(() => { const mv = (dados.movimentos || []).filter(m => m.veic === v.num); return mv.length ? `<div class="secao">Garagem hoje (GPS)</div><table class="tab">${mv.map(m => `<tr><td>${esc(m.h)}</td><td>${m.tipo === 'SAIDA' ? '↗ Saiu da garagem' : '↙ Chegou na garagem'}</td></tr>`).join('')}</table>` : ''; })()}
     <div class="secao">Escalas (ontem, hoje e amanhã)</div>
     <table class="tab">${(v.escalas||[]).length ? v.escalas.map(e => `<tr><td>${hd(e.dia, e.h)}</td><td>${esc(e.op)}<br><span class="sub">${esc(e.mot)}${e.substituido ? ' · substituiu o ' + vtxt(e.original) : ''}</span></td></tr>`).join('') : '<tr><td colspan="2" class="sub">Sem escala de ontem a amanhã</td></tr>'}</table>
 
@@ -1045,7 +1245,7 @@ function trocarVista(v){
   if (v === 'acessos' && !(USUARIO && USUARIO.perfil === 'ADMIN')) v = 'operacao';
   vista = v;
   document.querySelectorAll('.abas button').forEach(b => b.classList.toggle('ativo', b.dataset.vista === v));
-  ['operacao', 'frota', 'escalas', 'manutencao', 'cadastros', 'acessos'].forEach(n => {
+  ['operacao', 'frota', 'escalas', 'pontualidade', 'historico', 'manutencao', 'cadastros', 'acessos'].forEach(n => {
     const el = $('v' + n.charAt(0).toUpperCase() + n.slice(1));
     if (el) el.style.display = n === v ? '' : 'none';
   });
