@@ -562,7 +562,7 @@ async function carregar(){
     const [h,m,s] = dados.agora.split(':').map(Number);
     const agoraLocal = new Date(); offsetRelogio = (h*3600+m*60+s) - (agoraLocal.getHours()*3600+agoraLocal.getMinutes()*60+agoraLocal.getSeconds());
     $('data').textContent = dados.data;
-    $('atualizado').textContent = 'atualizado às ' + dados.agora.slice(0,5) + ' · próxima em ' + INTERVALO + ' s';
+    $('atualizado').textContent = 'atualizado às ' + dados.agora.slice(0,5) + ' · próxima em ' + INTERVALO + ' s · versão ' + (dados.versao || 'antiga');
     $('ponto').className = 'ponto';
     render();
   } catch (e) {
