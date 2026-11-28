@@ -581,7 +581,7 @@ function render(){
   // avisos: "escala de hoje não importada" vai para a Operação; o resto para Cadastros
   const av = dados.avisos || [];
   $('avisosOp').innerHTML = av.map(a => `<div class="aviso">⚠ ${esc(a)}</div>`).join('');
-  const infs = (dados.info || []).filter(i => i.tipo === 'texto' || i.itens.length);
+  const infs = (dados.info || []).filter(i => !i.soCadastro && (i.tipo === 'texto' || i.itens.length));
   $('infosOp').innerHTML = infs.length ? `<span class="rot">Info</span>` + infs.map(i =>
     `<button class="chip-info" data-info="${esc(i.id)}">${esc(i.titulo)}<span class="qtd">${i.tipo === 'texto' ? '!' : i.itens.length}</span></button>`).join('') : '';
   $('avisos').innerHTML = av.filter(a => !/Escala de hoje/.test(a)).map(a => `<div class="aviso">⚠ ${esc(a)}</div>`).join('');
@@ -590,7 +590,7 @@ function render(){
   const nTr = (dados.escalas || []).filter(e => e.substituido && e.dias >= 0).length;
   $('nTrocas').style.display = nTr ? '' : 'none'; $('nTrocas').textContent = nTr;
   $('nRetidos').style.display = k.RETIDO ? '' : 'none'; $('nRetidos').textContent = k.RETIDO;
-  const nCad = av.filter(a => !/Escala de hoje/.test(a)).length + (dados.info || []).length;
+  const nCad = av.filter(a => !/Escala de hoje/.test(a)).length + (dados.info || []).filter(i => !i.soCadastro).length;
   $('nCad').style.display = nCad ? '' : 'none'; $('nCad').textContent = nCad;
   if (vista === 'escalas') renderEscalas();
 }
