@@ -295,6 +295,14 @@
   .mov b{font:800 14px Montserrat,Arial,sans-serif}
   .pont-nota{font-size:12px;color:var(--fraco);padding:0 0 10px}
   @media (max-width:1100px){.pont-wrap{grid-template-columns:1fr}}
+  /* filtro de operações (aba Operação) */
+  .filtro-ops{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:4px 20px 8px}
+  .filtro-ops .rot{font:700 11.5px Montserrat,Arial,sans-serif;text-transform:uppercase;letter-spacing:.6px;color:var(--fraco);margin-right:4px}
+  .chip-op{border:1px solid var(--borda-forte);background:var(--card);border-radius:999px;padding:5px 12px;font:700 12.5px Montserrat,Arial,sans-serif;cursor:pointer;color:var(--fraco)}
+  .chip-op:hover{border-color:var(--marca-verde)}
+  .chip-op.on{background:var(--marca-escuro);color:#fff;border-color:var(--marca-escuro)}
+  .chip-op small{opacity:.75;margin-left:5px;font-weight:600}
+  .tag.ret{background:color-mix(in srgb,var(--azul) 14%,transparent);color:var(--azul);font-weight:700}
   @media (max-width:1300px){.kpis{grid-template-columns:repeat(4,minmax(0,1fr))} main{grid-template-columns:1fr} aside{position:static;max-height:none}}
 </style>
 </head>
@@ -340,6 +348,7 @@
   <div class="avisos" id="avisosOp" style="padding-top:12px"></div>
   <div class="infos" id="infosOp"></div>
   <section class="op-kpis" id="opKpis"></section>
+  <div class="filtro-ops" id="filtroOps"></div>
   <div class="op-wrap">
     <div class="bloco"><h2>Próximas saídas <span id="nSaidas"></span></h2><div id="opSaidas"></div></div>
     <div class="bloco vermelho" id="blocoPend" style="display:none"><h2>Alertas pendentes <span id="nPend"></span></h2>
@@ -609,8 +618,9 @@ function renderOperacao(){
   $('opKpis').innerHTML = lista.map(([id, l, c, ir]) =>
     `<div class="kpi" style="--c:${c}" data-ir="${ir}" data-kf="${id}"><div class="n">${k[id] || 0}</div><div class="l">${l}</div></div>`).join('');
 
-  // próximas saídas
-  const s = dados.saidas || [];
+  // próximas saídas (filtradas pelas operações escolhidas)
+  renderFiltroOps();
+  const s = (dados.saidas || []).filter(passaOp);
   const porVeic = {}; dados.veiculos.forEach(v => porVeic[v.num] = v);
   $('nSaidas').textContent = s.filter(x => x.falta >= 0).length;
   $('opSaidas').innerHTML = s.length ? `<table class="tab-op"><thead><tr><th>Horário</th><th>Operação · motorista</th><th>Veículo</th><th>Situação</th><th></th></tr></thead><tbody>${s.map(x => {
@@ -619,11 +629,11 @@ function renderOperacao(){
     const prob = x.falta >= 0 && ['FORA', 'RETIDO', 'INOPERANTE'].includes(x.situacao);
     return `<tr class="${x.falta < 0 ? 'passou' : ''} ${prob ? 'prob' : ''}">
       <td class="h">${esc(x.h)}<small>${x.dia ? x.dia + ' · ' : ''}${x.falta < 0 ? 'há ' + tempo(-x.falta) : 'em ' + tempo(x.falta)}</small></td>
-      <td class="op">${esc(x.op)}<small>${esc(x.mot)}${x.local ? ' · ' + esc(x.local) : ''}</small></td>
+      <td class="op">${esc(x.op)}${x.retorno ? ' <span class="tag ret">↩ retorno da fábrica</span>' : ''}<small>${esc(x.mot)}${x.local ? ' · ' + esc(x.local) : ''}</small></td>
       <td class="vc" data-v="${esc(x.veic)}">${vtxt(x.veic)}${x.substituido ? `<s>era ${vtxt(x.original)}</s>` : ''}</td>
       <td><span class="badge" style="--c:${c}">${txt}${extra}</span>${x.abastecer ? ' <span class="badge" style="--c:var(--laranja)">⛽</span>' : ''}${badgePont(x.pont)}</td>
       <td>${x.falta >= 0 && x.id ? `<button class="btn" data-troca="${esc(x.id)}">Trocar</button>` : ''}</td></tr>`;
-  }).join('')}</tbody></table>` : '<div class="vazio">Nenhuma saída nas próximas horas.</div>';
+  }).join('')}</tbody></table>` : `<div class="vazio">${FILTRO_OPS ? 'Nenhuma saída das operações selecionadas nas próximas horas.' : 'Nenhuma saída nas próximas horas.'}</div>`;
   $('opSaidas').querySelectorAll('[data-troca]').forEach(b => b.onclick = ev => { ev.stopPropagation(); abrirTroca(b.dataset.troca); });
 
   // reserva na garagem: disponíveis (na garagem pelo GPS; sem GPS da garagem, todos os disponíveis), por combustível
@@ -793,6 +803,33 @@ $('btnVoz').onclick = () => {
 };
 try { if (temVoz()) speechSynthesis.onvoiceschanged = () => {}; } catch (e) {}
 atualizarBtnVoz();
+
+/* ---------- filtro de operações (aba Operação) ---------- */
+let FILTRO_OPS = null;   // null = todas
+try { const f = JSON.parse(localStorage.getItem('filtroOps') || 'null'); if (Array.isArray(f) && f.length) FILTRO_OPS = new Set(f); } catch (e) {}
+const nomeOrigem = o => String(o || 'OUTROS').replace(/#U([0-9A-F]{4})/gi, (m, h) => String.fromCharCode(parseInt(h, 16)));
+const passaOp = x => !FILTRO_OPS || FILTRO_OPS.has(x.origem || 'OUTROS');
+function salvarFiltroOps(){ try { localStorage.setItem('filtroOps', JSON.stringify(FILTRO_OPS ? [...FILTRO_OPS] : null)); } catch (e) {} }
+function renderFiltroOps(){
+  const s = (dados.saidas || []).filter(x => x.falta >= 0);
+  const lista = [...new Set((dados.escalas || []).filter(e => e.dias === 0).map(e => e.origem || 'OUTROS').concat(s.map(x => x.origem || 'OUTROS')).concat(FILTRO_OPS ? [...FILTRO_OPS] : []))]
+    .sort((a, b) => { const ia = ORDEM_ORIGEM.indexOf(a), ib = ORDEM_ORIGEM.indexOf(b); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.localeCompare(b); });
+  const n = o => s.filter(x => (x.origem || 'OUTROS') === o).length;
+  $('filtroOps').innerHTML = `<span class="rot">Operações</span><button class="chip-op ${FILTRO_OPS ? '' : 'on'}" data-op="*">Todas<small>${s.length}</small></button>` +
+    lista.map(o => `<button class="chip-op ${FILTRO_OPS && FILTRO_OPS.has(o) ? 'on' : ''}" data-op="${esc(o)}">${esc(nomeOrigem(o))}<small>${n(o)}</small></button>`).join('');
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-op]'); if (!b) return;
+  const o = b.dataset.op;
+  if (o === '*') FILTRO_OPS = null;
+  else {
+    if (!FILTRO_OPS) FILTRO_OPS = new Set();
+    if (FILTRO_OPS.has(o)) FILTRO_OPS.delete(o); else FILTRO_OPS.add(o);
+    if (!FILTRO_OPS.size) FILTRO_OPS = null;
+  }
+  salvarFiltroOps();
+  if (dados) renderOperacao();
+});
 
 /* ---------- aba Manutenção ---------- */
 function vencida(ps){
@@ -1295,7 +1332,7 @@ function renderEscalas(){
         const tt = e.troca ? `Trocado por ${e.troca.operador || '?'} em ${e.troca.quando || ''}: ${e.troca.motivo || ''}` : '';
         return `<tr class="${e.falta < 0 && escDia === 0 ? 'passou' : ''} ${prob ? 'problema' : ''} ${e.substituido ? 'trocado' : ''}">
           <td class="hr">${esc(e.h)}</td>
-          <td>${esc(e.op)}</td>
+          <td>${esc(e.op)}${e.retorno ? ' <span class="tag ret">↩ gerado pelo painel</span>' : ''}</td>
           <td class="vc" title="${esc(tt)}">${vtxt(e.veic)}${e.substituido ? `<s>era ${vtxt(e.original)}</s>` : ''}</td>
           <td><span class="badge" style="--c:${s.c}">${s.txt}</span></td>
           <td>${esc(e.mot)}</td>
