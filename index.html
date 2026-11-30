@@ -350,7 +350,7 @@
   <section class="op-kpis" id="opKpis"></section>
   <div class="filtro-ops" id="filtroOps"></div>
   <div class="op-wrap">
-    <div class="bloco"><h2>Próximas saídas <span id="nSaidas"></span></h2><div id="opSaidas"></div></div>
+    <div class="bloco"><h2><span>Próximas saídas <small id="janSaidas" style="font-weight:600;text-transform:none;letter-spacing:0;opacity:.8"></small></span><span id="nSaidas"></span></h2><div id="opSaidas"></div></div>
     <div class="bloco vermelho" id="blocoPend" style="display:none"><h2>Alertas pendentes <span id="nPend"></span></h2>
       <div class="pend-dica">Deixados para tratar mais tarde. Clique em um para dar baixa.</div><div id="listaPend"></div></div>
   </div>
@@ -623,6 +623,8 @@ function renderOperacao(){
   const s = (dados.saidas || []).filter(passaOp);
   const porVeic = {}; dados.veiculos.forEach(v => porVeic[v.num] = v);
   $('nSaidas').textContent = s.filter(x => x.falta >= 0).length;
+  const jan = dados.janelaSaidasMin || 180, ate = new Date(Date.now() + offsetRelogio * 1000 + jan * 60000);
+  $('janSaidas').textContent = '· próximas ' + Math.round(jan / 60) + ' h (até ' + ate.toTimeString().slice(0, 5) + ')';
   $('opSaidas').innerHTML = s.length ? `<table class="tab-op"><thead><tr><th>Horário</th><th>Operação · motorista</th><th>Veículo</th><th>Situação</th><th></th></tr></thead><tbody>${s.map(x => {
     const [txt, c] = SIT[x.situacao] || [x.situacao, 'var(--cinza)'];
     const extra = x.situacao === 'FORA' ? ' · ' + dist(x.dist) : '';
@@ -815,8 +817,12 @@ function renderFiltroOps(){
   const lista = [...new Set((dados.escalas || []).filter(e => e.dias === 0).map(e => e.origem || 'OUTROS').concat(s.map(x => x.origem || 'OUTROS')).concat(FILTRO_OPS ? [...FILTRO_OPS] : []))]
     .sort((a, b) => { const ia = ORDEM_ORIGEM.indexOf(a), ib = ORDEM_ORIGEM.indexOf(b); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.localeCompare(b); });
   const n = o => s.filter(x => (x.origem || 'OUTROS') === o).length;
-  $('filtroOps').innerHTML = `<span class="rot">Operações</span><button class="chip-op ${FILTRO_OPS ? '' : 'on'}" data-op="*">Todas<small>${s.length}</small></button>` +
-    lista.map(o => `<button class="chip-op ${FILTRO_OPS && FILTRO_OPS.has(o) ? 'on' : ''}" data-op="${esc(o)}">${esc(nomeOrigem(o))}<small>${n(o)}</small></button>`).join('');
+  const hoje = (dados.escalas || []).filter(e => e.dias === 0);
+  const tot = o => hoje.filter(e => (e.origem || 'OUTROS') === o).length;
+  const dica = 'número = saídas nas próximas horas / total do dia (com os retornos gerados)';
+  $('filtroOps').innerHTML = `<span class="rot">Operações</span><button class="chip-op ${FILTRO_OPS ? '' : 'on'}" data-op="*" title="${dica}">Todas<small>${s.length}/${hoje.length}</small></button>` +
+    lista.map(o => `<button class="chip-op ${FILTRO_OPS && FILTRO_OPS.has(o) ? 'on' : ''}" data-op="${esc(o)}" title="${dica}">${esc(nomeOrigem(o))}<small>${n(o)}/${tot(o)}</small></button>`).join('') +
+    `<span class="sub" style="margin-left:6px">próximas horas / total do dia</span>`;
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-op]'); if (!b) return;
