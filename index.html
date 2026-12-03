@@ -546,8 +546,19 @@ const vtxt = n => esc(n) + (ANT[n] ? ' (' + esc(ANT[n]) + ')' : '');
 const dist = m => m == null ? '' : (m >= 1000 ? (m/1000).toFixed(1).replace('.',',') + ' km' : m + ' m');
 
 /* ---------- servidor (google.script.run ou simulação local) ---------- */
+// Nenhum pedido ao Google fica pendurado: depois de 45 s ele é dado como falho e a tela tenta de novo.
+// (sem isso, uma conexão travada na TV parava as atualizações e o alerta já baixado ficava na tela)
+const TEMPO_LIMITE_MS = 45000;
+function comTempo(p, ms){
+  let t;
+  return Promise.race([p, new Promise((_, rej) => { t = setTimeout(() => rej(new Error('o Google não respondeu em ' + Math.round(ms / 1000) + ' s')), ms); })])
+    .then(v => { clearTimeout(t); return v; }, e => { clearTimeout(t); throw e; });
+}
 async function chamar(fn, ...args){
   if (window.SIMULADOR) return window.SIMULADOR[fn](...args);
+  return comTempo(chamarRede(fn, args), TEMPO_LIMITE_MS);
+}
+async function chamarRede(fn, args){
   let r;
   try {
     r = (fn === 'getPainel' || fn === 'estadoAlertas')
@@ -561,11 +572,13 @@ async function chamar(fn, ...args){
   return j.dados;
 }
 
+let inicioCarga = 0, ultimoOk = 0, ultimoOkTxt = '';
 async function carregar(){
   if (ocupado || (!TOKEN && !window.SIMULADOR)) return;
-  ocupado = true; $('ponto').className = 'ponto carregando';
+  ocupado = true; inicioCarga = Date.now(); $('ponto').className = 'ponto carregando';
   try {
     dados = await chamar('getPainel');
+    ultimoOk = Date.now(); ultimoOkTxt = dados.agora.slice(0, 5);
     if (dados.usuario) { USUARIO = dados.usuario; try { localStorage.setItem('usuarioFrota', JSON.stringify(USUARIO)); } catch (e) {} mostrarUsuario(); }
     ANT = dados.antigos || {};
     const [h,m,s] = dados.agora.split(':').map(Number);
@@ -579,6 +592,15 @@ async function carregar(){
     $('atualizado').textContent = 'erro ao atualizar: ' + e.message + ' (tentando de novo)';
   } finally { ocupado = false; }
 }
+
+// vigia: destrava a tela se uma atualização ficar presa e avisa quando ela está sem dados novos
+setInterval(() => {
+  if (ocupado && Date.now() - inicioCarga > TEMPO_LIMITE_MS + 15000) ocupado = false;
+  if (ultimoOk && Date.now() - ultimoOk > 3 * 60000) {
+    $('ponto').className = 'ponto erro';
+    $('atualizado').textContent = '⚠ sem atualizar desde ' + ultimoOkTxt + ' (tentando de novo) · versão ' + ((dados && dados.versao) || 'antiga');
+  }
+}, 15000);
 
 /* ---------- render ---------- */
 function render(){
