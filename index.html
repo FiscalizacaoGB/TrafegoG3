@@ -338,6 +338,11 @@
   .mapa-box .leg i{width:10px;height:10px;border-radius:50%;background:var(--c);display:inline-block}
   #mapa{flex:1;min-height:0}
   .leaflet-tooltip.mapa-rot{font:800 11px Montserrat,Arial,sans-serif;padding:1px 5px;border-radius:4px}
+  .motivos{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 2px}
+  .motivos label{display:inline-flex!important;align-items:center;gap:6px;margin:0!important;border:1px solid var(--borda-forte);border-radius:999px;padding:6px 12px;cursor:pointer;font:600 13px "Open Sans",Arial,sans-serif;background:var(--card);color:var(--texto)}
+  .motivos label:hover{border-color:var(--marca-verde)}
+  .motivos input{position:absolute;opacity:0;pointer-events:none;width:0;height:0}
+  .motivos label:has(input:checked){background:var(--marca-escuro);border-color:var(--marca-escuro);color:#fff}
   .filtro-ops .rot{font:700 11.5px Montserrat,Arial,sans-serif;text-transform:uppercase;letter-spacing:.6px;color:var(--fraco);margin-right:4px}
   .chip-op{border:1px solid var(--borda-forte);background:var(--card);border-radius:999px;padding:5px 12px;font:700 12.5px Montserrat,Arial,sans-serif;cursor:pointer;color:var(--fraco)}
   .chip-op:hover{border-color:var(--marca-verde)}
@@ -524,6 +529,7 @@
         <div class="campo"><span>Veículo sugerido</span><input id="alVeic" inputmode="numeric" placeholder="Ex.: 9560"></div>
         <div id="alCheck"></div>
         <div id="alOutras"></div>
+        <div class="campo"><span>Motivo da alteração (marque uma opção)</span><div class="motivos" id="alMotivos"></div></div>
       </div>
       <div class="campo"><span id="alObsLbl">Observação (opcional)</span><textarea id="alObs" rows="2"></textarea></div>
     </fieldset>
@@ -1405,6 +1411,7 @@ function abrirAlarme(a){
   document.querySelectorAll('input[name=resp]').forEach(r => r.checked = false);
   $('alVeic').value = ''; $('alObs').value = ''; $('alErro').textContent = '';
   $('alAlterar').style.display = 'none'; $('alObsLbl').textContent = 'Observação (opcional)';
+  $('alMotivos').innerHTML = motivosHtml('alMot');
   $('ovAlarme').classList.add('aberto'); $('flash').classList.add('on');
   iniciarSirene();
 }
@@ -1421,18 +1428,23 @@ document.addEventListener('change', e => {
   if (e.target.name === 'resp') {
     const alt = e.target.value === 'ALTERADO';
     $('alAlterar').style.display = alt ? '' : 'none';
-    $('alObsLbl').textContent = alt ? 'Motivo da alteração (obrigatório)' : 'Observação (opcional)';
+    $('alObsLbl').textContent = alt ? 'Detalhe da alteração (opcional; obrigatório em "Outro")' : 'Observação (opcional)';
     if (alt) $('alVeic').focus();
   }
 });
 
 $('alBaixar').onclick = async () => {
   const r = document.querySelector('input[name=resp]:checked');
-  const veic = $('alVeic').value.trim(), obs = $('alObs').value.trim();
+  const veic = $('alVeic').value.trim();
+  let obs = $('alObs').value.trim();
   const roxo = alertaAtual && alertaAtual.tipo === 'INOPERANTE_12H';
   if (!r) return erroAl(roxo ? 'Informe se o veículo continua inoperante.' : 'Escolha: confirmar o mesmo veículo ou sugerir alteração.');
   if (r.value === 'ALTERADO' && !veic) return erroAl('Informe o veículo sugerido.');
-  if (r.value === 'ALTERADO' && !obs) return erroAl('Informe o motivo da alteração.');
+  if (r.value === 'ALTERADO') {
+    const mt = lerMotivo('alMot', obs);
+    if (mt.erro) return erroAl(mt.erro);
+    obs = mt.txt;
+  }
   $('alBaixar').disabled = true;
   try {
     const outras = r.value === 'ALTERADO' ? [...document.querySelectorAll('.alOutra:checked')].map(c => c.value) : [];
@@ -1709,7 +1721,8 @@ function abrirTroca(id){
     </table>
     <div class="campo"><span>Novo veículo</span><input id="trNovo" list="trLista" inputmode="numeric" placeholder="Digite o número (qualquer um dos dois números de ordem)"><datalist id="trLista">${opcoes}</datalist></div>
     <div id="trCheck"></div>
-    <div class="campo"><span>Motivo da troca (obrigatório)</span><input id="trMotivo" placeholder="Ex.: carro retido, avaria, ajuste de escala…"></div>
+    <div class="campo"><span>Motivo da troca (marque uma opção)</span><div class="motivos" id="trMotivos">${motivosHtml('trMot')}</div></div>
+    <div class="campo"><span id="trDetLbl">Detalhe (opcional)</span><input id="trMotivo" placeholder="Ex.: pneu furado, carro 9560 ficou na BYD…"></div>
     <div class="erro-msg" id="trErro"></div>
     <div class="acoes"><button class="btn prim" id="trOk">Confirmar troca</button>
       ${e.substituido ? `<button class="btn" id="trVolta">Voltar ao original (${esc(e.original)})</button>` : ''}</div>`;
@@ -1717,11 +1730,17 @@ function abrirTroca(id){
   $('gvFechar').onclick = () => $('ovVeic').classList.remove('aberto');
 
   $('trNovo').oninput = () => { $('trCheck').innerHTML = conferirVeiculo($('trNovo').value, [e]); };
+  $('trMotivos').onchange = () => {
+    const outro = /^outro$/i.test((document.querySelector('input[name="trMot"]:checked') || {}).value || '');
+    $('trDetLbl').textContent = outro ? 'Detalhe (obrigatório em "Outro")' : 'Detalhe (opcional)';
+    if (outro) $('trMotivo').focus();
+  };
   const salvar = async novo => {
-    const motivo = $('trMotivo').value.trim();
     $('trErro').textContent = '';
     if (!novo) return $('trErro').textContent = 'Informe o novo veículo.';
-    if (!motivo) return $('trErro').textContent = 'Informe o motivo da troca.';
+    const mt = lerMotivo('trMot', $('trMotivo').value);
+    if (mt.erro) return $('trErro').textContent = mt.erro;
+    const motivo = mt.txt;
     $('trOk').disabled = true;
     try { await chamar('trocarVeiculoEscala', e.id, novo, motivo); toast('Troca registrada.'); $('ovVeic').classList.remove('aberto'); carregar(); }
     catch (err) { $('trErro').textContent = err.message; }
@@ -1730,6 +1749,21 @@ function abrirTroca(id){
   $('trOk').onclick = () => salvar($('trNovo').value.trim());
   if ($('trVolta')) $('trVolta').onclick = () => salvar(e.original);
   $('trNovo').focus();
+}
+
+/* Motivo da troca: o operador marca uma opção (lista vem do Painel.gs, PAINEL.MOTIVOS_TROCA) */
+const MOTIVOS_PADRAO = ['Retido pela manutenção', 'Avaria na operação', 'Combustível', 'Ajuste de escala', 'Veículo atrasado ou fora do local', 'Correção: rodou outro veículo', 'Outro'];
+const listaMotivos = () => (dados && dados.motivosTroca && dados.motivosTroca.length) ? dados.motivosTroca : MOTIVOS_PADRAO;
+function motivosHtml(nome){
+  return listaMotivos().map(m => `<label><input type="radio" name="${nome}" value="${esc(m)}">${esc(m)}</label>`).join('');
+}
+/** Junta a opção marcada com o detalhe. Devolve {txt} ou {erro}. */
+function lerMotivo(nome, detalhe){
+  const r = document.querySelector(`input[name="${nome}"]:checked`);
+  detalhe = String(detalhe || '').trim();
+  if (!r) return { erro: 'Marque o motivo da troca.' };
+  if (/^outro$/i.test(r.value) && !detalhe) return { erro: 'Em "Outro", escreva o motivo no detalhe.' };
+  return { txt: r.value + (detalhe ? ' — ' + detalhe : '') };
 }
 
 function toast(m){ const t = $('toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(t._t); t._t = setTimeout(() => t.style.display = 'none', 2500); }
