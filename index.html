@@ -297,6 +297,47 @@
   @media (max-width:1100px){.pont-wrap{grid-template-columns:1fr}}
   /* filtro de operações (aba Operação) */
   .filtro-ops{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:4px 20px 8px}
+  /* histórico da escala, horários passados e localização da frota */
+  .op-modo{display:flex;gap:8px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--linha);flex-wrap:wrap}
+  .op-modo .dias button{padding:6px 12px}
+  .op-modo input[type=search]{background:var(--campo);border:1px solid var(--borda-forte);color:var(--texto);border-radius:6px;padding:6px 9px;width:260px}
+  .op-modo .sub{font-size:12px}
+  .tab-op tr.divisor td{background:var(--linha);font:700 11px Montserrat,Arial,sans-serif;text-transform:uppercase;letter-spacing:.5px;color:var(--fraco);padding:6px 12px}
+  .esc-barra input[type=date]{background:var(--campo);border:1px solid var(--borda-forte);color:var(--texto);border-radius:6px;padding:7px 9px;font:inherit}
+  table.hist td.tr{font-size:12.5px}
+  table.hist td.tr div{padding:2px 0}
+  table.hist td.tr div + div{border-top:1px dashed var(--linha)}
+  table.hist tr.trocado td.vf{background:color-mix(in srgb,var(--marca-amarelo) 24%,transparent)}
+  table.hist tr{cursor:default}
+  .tab-op tr.trocado td.vc{background:color-mix(in srgb,var(--marca-amarelo) 22%,transparent)}
+  .hist-fonte{font-size:12.5px;padding:8px 12px;border-bottom:1px solid var(--linha);color:var(--fraco)}
+  .hist-fonte.atencao{color:var(--ambar);font-weight:600}
+  .loc-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) auto;gap:10px;padding:6px 20px 10px;align-items:stretch}
+  .loc-kpis .btn{font-size:15px;padding:10px 18px}
+  .loc-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;padding:0 20px 20px}
+  .cid{background:var(--painel);border:1px solid var(--borda);border-radius:10px;box-shadow:var(--sombra);overflow:hidden;display:flex;flex-direction:column}
+  .cid .cab{display:flex;align-items:center;gap:8px;padding:10px 12px;background:var(--marca-escuro);color:#fff;border-bottom:3px solid var(--marca-amarelo)}
+  .cid .cab b{font:800 15px Montserrat,Arial,sans-serif;flex:1}
+  .cid .cab .q{font:800 20px Montserrat,Arial,sans-serif}
+  .cid .cab .btn{padding:3px 9px;font-size:12px}
+  .cid .barra-st{display:flex;height:6px}
+  .cid .barra-st i{display:block;height:100%}
+  .cid .res{display:flex;flex-wrap:wrap;gap:4px;padding:8px 12px 0}
+  .cid .vs{display:flex;flex-wrap:wrap;gap:6px;padding:8px 12px 12px}
+  .vchip{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--borda-forte);border-radius:6px;padding:3px 7px;cursor:pointer;background:var(--card);font-size:12px}
+  .vchip b{font:800 13px Montserrat,Arial,sans-serif}
+  .vchip .pt{width:9px;height:9px;border-radius:50%;background:var(--c)}
+  .vchip small{color:var(--fraco)}
+  .vchip.velho{opacity:.6}
+  .vchip:hover{border-color:var(--marca-verde)}
+  .mapa-box{width:min(1400px,96vw);height:88vh;background:var(--painel);border-radius:12px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 10px 40px rgba(0,0,0,.3)}
+  .mapa-box .topo{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--borda);flex-wrap:wrap}
+  .mapa-box .topo h3{margin:0;font-size:18px;flex:1}
+  .mapa-box .leg{display:flex;gap:10px;flex-wrap:wrap;font-size:12px}
+  .mapa-box .leg span{display:inline-flex;align-items:center;gap:4px}
+  .mapa-box .leg i{width:10px;height:10px;border-radius:50%;background:var(--c);display:inline-block}
+  #mapa{flex:1;min-height:0}
+  .leaflet-tooltip.mapa-rot{font:800 11px Montserrat,Arial,sans-serif;padding:1px 5px;border-radius:4px}
   .filtro-ops .rot{font:700 11.5px Montserrat,Arial,sans-serif;text-transform:uppercase;letter-spacing:.6px;color:var(--fraco);margin-right:4px}
   .chip-op{border:1px solid var(--borda-forte);background:var(--card);border-radius:999px;padding:5px 12px;font:700 12.5px Montserrat,Arial,sans-serif;cursor:pointer;color:var(--fraco)}
   .chip-op:hover{border-color:var(--marca-verde)}
@@ -350,7 +391,11 @@
   <section class="op-kpis" id="opKpis"></section>
   <div class="filtro-ops" id="filtroOps"></div>
   <div class="op-wrap">
-    <div class="bloco"><h2><span>Próximas saídas <small id="janSaidas" style="font-weight:600;text-transform:none;letter-spacing:0;opacity:.8"></small></span><span id="nSaidas"></span></h2><div id="opSaidas"></div></div>
+    <div class="bloco"><h2><span><span id="opTitulo">Próximas saídas</span> <small id="janSaidas" style="font-weight:600;text-transform:none;letter-spacing:0;opacity:.8"></small></span><span id="nSaidas"></span></h2>
+      <div class="op-modo"><div class="dias" id="opModo"><button data-om="prox" class="ativo">Próximas saídas</button><button data-om="passou">🕘 Horários que já passaram</button></div>
+        <input type="search" id="opBuscaPassou" placeholder="Buscar operação, veículo ou motorista…" style="display:none">
+        <span class="sub" id="opModoDica"></span></div>
+      <div id="opSaidas"></div></div>
     <div class="bloco vermelho" id="blocoPend" style="display:none"><h2>Alertas pendentes <span id="nPend"></span></h2>
       <div class="pend-dica">Deixados para tratar mais tarde. Clique em um para dar baixa.</div><div id="listaPend"></div></div>
   </div>
@@ -359,14 +404,24 @@
 <div id="vFrota" style="display:none">
 <section class="kpis" id="kpis"></section>
 <div class="barra">
-  <input id="busca" placeholder="Buscar veículo, placa, linha, operação ou motorista…">
+  <div class="dias" id="frotaModo"><button data-fm="cartoes" class="ativo">🚌 Veículos</button><button data-fm="local">📍 Localização</button></div>
+  <input id="busca" placeholder="Buscar veículo, placa, cidade, linha, operação ou motorista…">
   <span class="sub" id="contagem"></span>
 </div>
 <div class="filtro-info" id="filtroInfo"></div>
-<main style="grid-template-columns:1fr">
+<main style="grid-template-columns:1fr" id="frCartoes">
   <section class="grade" id="grade"></section>
 </main>
+<div id="frLocal" style="display:none">
+  <section class="loc-kpis" id="locKpis"></section>
+  <section class="loc-grade" id="locGrade"></section>
 </div>
+</div>
+
+<div class="overlay" id="ovMapa"><div class="mapa-box">
+  <div class="topo"><h3 id="mapaTitulo">Mapa da frota</h3><div class="leg" id="mapaLeg"></div><button class="btn" id="mapaFechar">Fechar</button></div>
+  <div id="mapa"></div>
+</div></div>
 
 <div id="vPontualidade" style="display:none" class="secao-tab">
   <div class="avisos" id="pontAviso" style="padding:0 0 10px"></div>
@@ -385,9 +440,19 @@
 </div>
 
 <div id="vHistorico" style="display:none" class="secao-tab">
-  <div class="esc-barra" style="padding:0 0 12px"><div class="dias" id="histDias"></div><span class="sub">Trocas de veículo e baixas de alertas, para conferência e passagem de turno.</span></div>
+  <div class="esc-barra" style="padding:0 0 12px"><div class="dias" id="histDias"></div>
+    <label>Outro dia: <input type="date" id="histData"></label>
+    <span class="sub">Escala do dia com as trocas de veículo, para conferência e passagem de turno.</span></div>
+  <div class="bloco"><h2><span>Histórico da escala <small id="histDiaTxt" style="font-weight:600;text-transform:none;letter-spacing:0;opacity:.85"></small></span><span id="nHistEsc"></span></h2>
+    <div class="op-modo"><input type="search" id="histBusca" placeholder="Buscar operação, veículo ou motorista…">
+      <label class="sub" style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" id="histSoTrocas"> Só as escalas com troca</label>
+      <span style="flex:1"></span><button class="btn" id="histCsv">⬇ Baixar planilha</button></div>
+    <div class="hist-fonte" id="histFonte"></div>
+    <div id="histEscala"></div></div>
+  <div id="histBlocosDia">
   <div class="bloco"><h2>Trocas de veículo <span id="nHistTr"></span></h2><div id="histTrocas"></div></div>
   <div class="bloco"><h2>Baixas de alertas <span id="nHistBx"></span></h2><div id="histBaixas"></div></div>
+  </div>
 </div>
 
 <div id="vManutencao" style="display:none" class="secao-tab">
@@ -617,7 +682,7 @@ function render(){
     `<button class="chip-info" data-info="${esc(i.id)}">${esc(i.titulo)}<span class="qtd">${i.tipo === 'texto' ? '!' : i.itens.length}</span></button>`).join('') : '';
   $('avisos').innerHTML = av.filter(a => !/Escala de hoje/.test(a)).map(a => `<div class="aviso">⚠ ${esc(a)}</div>`).join('');
   renderGrade(); renderOperacao(); renderAlertas(); renderManutencao(); renderCadastros(); renderAcessos();
-  renderGps(); renderPontualidade(); renderHistorico();
+  renderGps(); renderPontualidade(); renderHistorico(); renderFrotaModo();
   const nTr = (dados.escalas || []).filter(e => e.substituido && e.dias >= 0).length;
   $('nTrocas').style.display = nTr ? '' : 'none'; $('nTrocas').textContent = nTr;
   $('nRetidos').style.display = k.RETIDO ? '' : 'none'; $('nRetidos').textContent = k.RETIDO;
@@ -642,6 +707,11 @@ function renderOperacao(){
 
   // próximas saídas (filtradas pelas operações escolhidas)
   renderFiltroOps();
+  document.querySelectorAll('#opModo button').forEach(b => b.classList.toggle('ativo', b.dataset.om === opModo));
+  $('opBuscaPassou').style.display = opModo === 'passou' ? '' : 'none';
+  if (opModo === 'passou') { renderPassados(); renderReserva(); return; }
+  $('opTitulo').textContent = 'Próximas saídas';
+  $('opModoDica').textContent = '';
   const s = (dados.saidas || []).filter(passaOp);
   const porVeic = {}; dados.veiculos.forEach(v => porVeic[v.num] = v);
   $('nSaidas').textContent = s.filter(x => x.falta >= 0).length;
@@ -659,7 +729,43 @@ function renderOperacao(){
       <td>${x.falta >= 0 && x.id ? `<button class="btn" data-troca="${esc(x.id)}">Trocar</button>` : ''}</td></tr>`;
   }).join('')}</tbody></table>` : `<div class="vazio">${FILTRO_OPS ? 'Nenhuma saída das operações selecionadas nas próximas horas.' : 'Nenhuma saída nas próximas horas.'}</div>`;
   $('opSaidas').querySelectorAll('[data-troca]').forEach(b => b.onclick = ev => { ev.stopPropagation(); abrirTroca(b.dataset.troca); });
+  renderReserva();
+}
 
+/* Horários que já passaram (hoje e ontem): para corrigir o veículo depois da saída */
+let opModo = 'prox';
+try { opModo = sessionStorage.getItem('opModo') || 'prox'; } catch (e) {}
+function renderPassados(){
+  const q = $('opBuscaPassou').value.trim().toUpperCase();
+  const pont = {}; ((dados.pontualidade || {}).itens || []).forEach(p => pont[p.id] = p);
+  const lista = (dados.escalas || []).filter(e => (e.dias === 0 || e.dias === -1) && e.falta < 0).filter(passaOp)
+    .filter(e => !q || [e.op, e.veic, ANT[e.veic] || '', e.original, e.mot, e.origem].join(' ').toUpperCase().includes(q))
+    .sort((a, b) => b.falta - a.falta || a.op.localeCompare(b.op));
+  $('opTitulo').textContent = 'Horários que já passaram';
+  $('janSaidas').textContent = '· hoje e ontem';
+  $('nSaidas').textContent = lista.length;
+  $('opModoDica').textContent = 'Use "Trocar" para registrar o veículo que realmente rodou. A troca entra no histórico da escala.';
+  let diaAnt = null;
+  $('opSaidas').innerHTML = lista.length ? `<table class="tab-op"><thead><tr><th>Horário</th><th>Operação · motorista</th><th>Veículo</th><th>Saída da garagem</th><th></th></tr></thead><tbody>${lista.map(e => {
+    let div = '';
+    if (e.dias !== diaAnt) { diaAnt = e.dias; div = `<tr class="divisor"><td colspan="5">${e.dias === 0 ? 'Hoje' : 'Ontem'}</td></tr>`; }
+    const tt = e.troca ? `Trocado por ${e.troca.operador || '?'} em ${e.troca.quando || ''}: ${e.troca.motivo || ''}` : '';
+    return div + `<tr class="${e.substituido ? 'trocado' : ''}">
+      <td class="h">${esc(e.h)}<small>há ${tempo(-e.falta)}</small></td>
+      <td class="op">${esc(e.op)}${e.retorno ? ' <span class="tag ret">↩ retorno da fábrica</span>' : ''}<small>${esc(e.origem)} · ${esc(e.mot)}</small></td>
+      <td class="vc" data-v="${esc(e.veic)}" title="${esc(tt)}">${vtxt(e.veic)}${e.substituido ? `<s>era ${vtxt(e.original)}</s>` : ''}</td>
+      <td>${badgePont(pont[e.id] ? { sit: pont[e.id].sit, saida: pont[e.id].saida, limite: pont[e.id].limite, atraso: pont[e.id].atraso } : null) || '<span class="sub">—</span>'}</td>
+      <td><button class="btn" data-troca="${esc(e.id)}">Trocar</button></td></tr>`;
+  }).join('')}</tbody></table>` : `<div class="vazio">${q ? 'Nada encontrado.' : 'Nenhum horário passado' + (FILTRO_OPS ? ' nas operações selecionadas' : '') + '.'}</div>`;
+  $('opSaidas').querySelectorAll('[data-troca]').forEach(b => b.onclick = ev => { ev.stopPropagation(); abrirTroca(b.dataset.troca); });
+}
+document.querySelectorAll('#opModo button').forEach(b => b.onclick = () => {
+  opModo = b.dataset.om; try { sessionStorage.setItem('opModo', opModo); } catch (e) {}
+  if (dados) renderOperacao();
+});
+$('opBuscaPassou').addEventListener('input', () => dados && renderPassados());
+
+function renderReserva(){
   // reserva na garagem: disponíveis (na garagem pelo GPS; sem GPS da garagem, todos os disponíveis), por combustível
   const temGaragem = dados.veiculos.some(v => v.naGaragem === true);
   const res = dados.veiculos.filter(v => v.status === 'DISPONIVEL' && (!temGaragem || v.naGaragem === true))
@@ -762,14 +868,92 @@ function isoDia(n){
   return x.toISOString().slice(0, 10);
 }
 const RESP = { CONFIRMADO: 'Confirmou o mesmo veículo', ALTERADO: 'Trocou o veículo', CONTINUA: 'Continua inoperante', LIBERADO: 'Liberou o veículo' };
+/* Histórico da escala: o servidor monta a escala do dia com a sequência de trocas de cada horário */
+let histOutro = '';                 // 'yyyy-mm-dd' escolhido no calendário ('' = Ontem/Hoje pelos botões)
+const histCache = {};               // data -> {em, r}
+let histPedindo = null;
+const histDataSel = () => histOutro || isoDia(histDia);
+function pedirHistEscala(forcar){
+  const d = histDataSel(), c = histCache[d];
+  const vivo = d >= isoDia(-1);     // ontem, hoje e amanhã mudam com as trocas: atualiza a cada 2 min
+  if (!forcar && c && (!vivo || Date.now() - c.em < 120000)) return;
+  if (histPedindo === d) return;
+  histPedindo = d;
+  if (!c) { $('histFonte').className = 'hist-fonte'; $('histFonte').textContent = 'Carregando a escala de ' + dataBr(d) + '…'; $('histEscala').innerHTML = ''; }
+  chamar('historicoEscala', d).then(r => { histCache[d] = { em: Date.now(), r: r }; })
+    .catch(e => { histCache[d] = { em: Date.now(), erro: e.message }; })
+    .finally(() => { histPedindo = null; if (vista === 'historico' && histDataSel() === d) renderHistEscala(); });
+}
+const dataBr = d => d ? d.slice(8, 10) + '/' + d.slice(5, 7) + '/' + d.slice(0, 4) : '';
+const FONTE_HIST = {
+  ESCALA: ['Escala atual da aba Escalas, com as trocas registradas.', ''],
+  GRAVADO: ['Escala gravada no histórico, com as trocas registradas.', ''],
+  SO_TROCAS: ['A escala completa deste dia não foi gravada (o histórico começou a ser gravado depois). Aparecem só os horários que tiveram troca.', 'atencao']
+};
+function histFiltrada(){
+  const c = histCache[histDataSel()];
+  if (!c || !c.r) return [];
+  const q = $('histBusca').value.trim().toUpperCase(), so = $('histSoTrocas').checked;
+  return c.r.linhas.filter(l => !so || l.trocas.length)
+    .filter(l => !q || [l.op, l.origem, l.mot, l.escalado, l.final, ANT[l.escalado] || '', ANT[l.final] || ''].concat(l.trocas.map(t => t.operador + ' ' + t.motivo)).join(' ').toUpperCase().includes(q));
+}
+function renderHistEscala(){
+  const d = histDataSel(), c = histCache[d];
+  $('histDiaTxt').textContent = '· ' + dataBr(d);
+  if (!c) return;
+  if (c.erro) { $('histFonte').className = 'hist-fonte atencao'; $('histFonte').textContent = 'Não foi possível carregar: ' + c.erro; $('histEscala').innerHTML = ''; return; }
+  const r = c.r, [ftxt, fcls] = FONTE_HIST[r.fonte] || ['', ''];
+  const nTr = r.linhas.filter(l => l.trocas.length).length;
+  $('histFonte').className = 'hist-fonte ' + fcls;
+  $('histFonte').textContent = ftxt + ' ' + r.linhas.length + ' horário(s) · ' + nTr + ' com troca · ' + r.trocas + ' troca(s) no total.';
+  const lista = histFiltrada();
+  $('nHistEsc').textContent = lista.length;
+  const viaTxt = v => v === 'alerta' ? 'na baixa do alerta' : 'na tela';
+  $('histEscala').innerHTML = lista.length ? `<table class="mt hist"><thead><tr><th style="width:70px">Horário</th><th>Operação</th><th>Motorista</th><th style="width:90px">Escalado</th><th style="width:110px">Rodou</th><th>Trocas (quando · quem · motivo)</th></tr></thead><tbody>${lista.map(l => `
+    <tr class="${l.trocas.length ? 'trocado' : ''}">
+      <td class="vc">${esc(l.h)}</td>
+      <td>${esc(l.op)}${l.retorno ? ' <span class="tag ret">↩ retorno</span>' : ''}${l.origem ? `<br><span class="sub">${esc(l.origem)}</span>` : ''}</td>
+      <td>${esc(l.mot)}</td>
+      <td class="vc">${vtxt(l.escalado)}</td>
+      <td class="vc vf">${vtxt(l.final)}</td>
+      <td class="tr">${l.trocas.length ? l.trocas.map(t => `<div><b>${vtxt(t.de)} → ${vtxt(t.para)}</b> · ${esc(t.quando.slice(0, 5))} ${esc(t.quando.slice(11, 16))} · ${esc(t.operador)}${t.motivo ? ' · ' + esc(t.motivo) : ''} <span class="sub">(${viaTxt(t.via)})</span></div>`).join('') : '<span class="sub">—</span>'}</td>
+    </tr>`).join('')}</tbody></table>` : `<div class="vazio">${r.linhas.length ? 'Nada neste filtro.' : r.fonte === 'SO_TROCAS' ? 'Nenhuma troca de veículo registrada neste dia.' : 'Nenhuma escala neste dia.'}</div>`;
+}
+function baixarHistCsv(){
+  const d = histDataSel(), lista = histFiltrada();
+  if (!lista.length) return toast('Nada para baixar.');
+  const q = x => '"' + String(x == null ? '' : x).replace(/"/g, '""') + '"';
+  const linhas = [['Data', 'Horário', 'Operação', 'Origem', 'Motorista', 'Veículo escalado', 'Veículo que rodou', 'Qtd trocas', 'Trocas']].concat(lista.map(l => [
+    dataBr(d), l.h, l.op, l.origem, l.mot, l.escalado, l.final, l.trocas.length,
+    l.trocas.map(t => t.de + ' -> ' + t.para + ' (' + t.quando + ', ' + t.operador + (t.motivo ? ': ' + t.motivo : '') + ')').join(' | ')]));
+  const csv = '\ufeff' + linhas.map(r => r.map(q).join(';')).join('\r\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  a.download = 'historico_escala_' + d + '.csv';
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+$('histBusca').addEventListener('input', () => renderHistEscala());
+$('histSoTrocas').addEventListener('change', () => renderHistEscala());
+$('histCsv').onclick = baixarHistCsv;
+$('histData').addEventListener('change', () => {
+  const v = $('histData').value;
+  histOutro = v && v !== isoDia(0) && v !== isoDia(-1) ? v : '';
+  if (v === isoDia(-1)) histDia = -1; else if (v === isoDia(0)) histDia = 0;
+  renderHistorico();
+});
+
 function renderHistorico(){
   const H = dados.historico || { trocas: [], baixas: [] }, dia = isoDia(histDia);
   const tr = H.trocas.filter(x => x.dia === dia), bx = H.baixas.filter(x => x.dia === dia);
   $('histDias').innerHTML = [[-1, 'Ontem'], [0, 'Hoje']].map(([d, l]) => {
     const iso = isoDia(d), n = H.trocas.filter(x => x.dia === iso).length + H.baixas.filter(x => x.dia === iso).length;
-    return `<button data-hd="${d}" class="${histDia === d ? 'ativo' : ''}">${l}<small>${n}</small></button>`;
+    return `<button data-hd="${d}" class="${!histOutro && histDia === d ? 'ativo' : ''}">${l}<small>${n}</small></button>`;
   }).join('');
-  $('histDias').querySelectorAll('button').forEach(b => b.onclick = () => { histDia = +b.dataset.hd; renderHistorico(); });
+  $('histDias').querySelectorAll('button').forEach(b => b.onclick = () => { histDia = +b.dataset.hd; histOutro = ''; $('histData').value = ''; renderHistorico(); });
+  $('histData').max = isoDia(1);
+  if (vista === 'historico') { renderHistEscala(); pedirHistEscala(false); }
+  // trocas e baixas registradas no dia (só para ontem e hoje)
+  $('histBlocosDia').style.display = histOutro ? 'none' : '';
   const escTxt = x => { const d = x.data === dia ? '' : x.data.slice(8, 10) + '/' + x.data.slice(5, 7) + ' '; return esc(d + (x.h || '')) + ' · ' + esc(x.op || ''); };
   $('nHistTr').textContent = tr.length;
   $('histTrocas').innerHTML = tr.length ? `<table class="mt"><thead><tr><th>Quando</th><th>Escala</th><th>Veículo</th><th>Motivo</th><th>Quem</th><th>Onde</th></tr></thead><tbody>${tr.map(x =>
@@ -948,6 +1132,121 @@ function passaFiltro(v){
   if (filtro === 'ABASTECER') return v.combustivel && v.combustivel.precisa;
   return v.status === filtro;
 }
+
+/* ---------- Frota: localização pelo último ping do vFleets ---------- */
+let frotaModo = 'cartoes';
+try { frotaModo = localStorage.getItem('frotaModo') || 'cartoes'; } catch (e) {}
+function renderFrotaModo(){
+  document.querySelectorAll('#frotaModo button').forEach(b => b.classList.toggle('ativo', b.dataset.fm === frotaModo));
+  $('frCartoes').style.display = frotaModo === 'cartoes' ? '' : 'none';
+  $('frLocal').style.display = frotaModo === 'local' ? '' : 'none';
+  if (frotaModo === 'local') renderLocal();
+}
+document.querySelectorAll('#frotaModo button').forEach(b => b.onclick = () => {
+  frotaModo = b.dataset.fm; try { localStorage.setItem('frotaModo', frotaModo); } catch (e) {}
+  if (dados) { renderGrade(); renderFrotaModo(); }
+});
+const SEM_POSICAO = 'Sem posição de GPS', SEM_CIDADE = 'Cidade não identificada';
+const temPos = v => !!(v.gps && v.gps.lat != null && v.gps.lng != null);
+function cidadeDe(v){ return !temPos(v) ? SEM_POSICAO : (v.cidade || SEM_CIDADE); }
+function listaFrotaFiltrada(){
+  const q = $('busca').value.trim().toUpperCase();
+  return dados.veiculos.filter(passaFiltro).filter(v => !q || [v.num, ANT[v.num] || '', v.placa, cidadeDe(v), v.linha, v.servico, (v.gps && v.gps.ref) || '',
+    ...(v.escalas || []).map(e => e.op + ' ' + e.mot)].join(' ').toUpperCase().includes(q));
+}
+function pingTxt(v){
+  if (!v.gps || v.gps.idadeMin == null) return 'sem leitura';
+  return v.gps.idadeMin < 1 ? 'agora' : 'há ' + tempo(v.gps.idadeMin);
+}
+function porCidade(lista){
+  const g = {};
+  lista.forEach(v => (g[cidadeDe(v)] = g[cidadeDe(v)] || []).push(v));
+  const ultimo = n => n === SEM_POSICAO ? 2 : n === SEM_CIDADE ? 1 : 0;
+  return Object.keys(g).sort((a, b) => ultimo(a) - ultimo(b) || g[b].length - g[a].length || a.localeCompare(b)).map(n => ({ nome: n, vs: g[n] }));
+}
+function renderLocal(){
+  if (frotaModo !== 'local' || !dados) return;
+  const lista = listaFrotaFiltrada();
+  const comPos = lista.filter(temPos);
+  const recentes = comPos.filter(v => v.gps.idadeMin != null && v.gps.idadeMin <= 30).length;
+  const grupos = porCidade(lista);
+  const nCid = grupos.filter(g => g.nome !== SEM_POSICAO && g.nome !== SEM_CIDADE).length;
+  $('contagem').textContent = lista.length + ' veículo(s) · ' + nCid + ' cidade(s)';
+  $('locKpis').innerHTML = [
+    [comPos.length, 'Com posição', 'var(--azul)'], [nCid, 'Cidades', 'var(--marca-verde, var(--verde))'],
+    [recentes, 'Ping nos últimos 30 min', 'var(--verde)'], [lista.length - comPos.length, 'Sem posição', 'var(--cinza)']
+  ].map(([n, l, c]) => `<div class="kpi" style="--c:${c}"><div class="n">${n}</div><div class="l">${l}</div></div>`).join('')
+    + `<button class="btn prim" id="locMapaTodos"${comPos.length ? '' : ' disabled'}>🗺 Ver todos no mapa</button>`;
+  $('locMapaTodos').onclick = () => abrirMapa(null);
+  $('locGrade').innerHTML = grupos.length ? grupos.map(g => {
+    const cont = {}; g.vs.forEach(v => cont[v.status] = (cont[v.status] || 0) + 1);
+    const ordem = ORDEM.filter(st => cont[st]);
+    const vs = g.vs.slice().sort((a, b) => ORDEM.indexOf(a.status) - ORDEM.indexOf(b.status) || Number(a.num) - Number(b.num));
+    const podeMapa = g.nome !== SEM_POSICAO;
+    return `<div class="cid"><div class="cab"><b>${esc(g.nome)}</b><span class="q">${g.vs.length}</span>${podeMapa ? `<button class="btn" data-mapa-cid="${esc(g.nome)}">🗺 Mapa</button>` : ''}</div>
+      <div class="barra-st">${ordem.map(st => `<i style="flex:${cont[st]};background:${(STATUS[st] || {}).c || 'var(--cinza)'}" title="${esc((STATUS[st] || {}).txt || st)}: ${cont[st]}"></i>`).join('')}</div>
+      <div class="res">${ordem.map(st => `<span class="badge" style="--c:${(STATUS[st] || {}).c || 'var(--cinza)'}">${esc((STATUS[st] || {}).txt || st)} ${cont[st]}</span>`).join('')}</div>
+      <div class="vs">${vs.map(v => {
+        const velho = !v.gps || !v.gps.ok;
+        const onde = v.naGaragem ? 'garagem' : (v.localAtual ? (v.localAtual.nome || v.localAtual.chave || '') : '');
+        return `<span class="vchip ${velho ? 'velho' : ''}" data-v="${esc(v.num)}" style="--c:${(STATUS[v.status] || {}).c || 'var(--cinza)'}" title="${esc(((STATUS[v.status] || {}).txt || v.status) + (v.gps && v.gps.ref ? ' · ' + v.gps.ref : '') + (v.gps && v.gps.quando ? ' · última posição ' + v.gps.quando : ''))}">
+          <i class="pt"></i><b>${vtxt(v.num)}</b><small>${esc(onde ? onde + ' · ' : '')}${esc(pingTxt(v))}</small></span>`;
+      }).join('')}</div></div>`;
+  }).join('') : '<div class="vazio">Nenhum veículo neste filtro.</div>';
+  $('locGrade').querySelectorAll('[data-mapa-cid]').forEach(b => b.onclick = ev => { ev.stopPropagation(); abrirMapa(b.dataset.mapaCid); });
+}
+
+/* Mapa (Leaflet + OpenStreetMap, carregado só quando abre) */
+let leafletPronto = null, mapaObj = null, mapaCamada = null;
+function carregarLeaflet(){
+  if (leafletPronto) return leafletPronto;
+  leafletPronto = new Promise((ok, falha) => {
+    const css = document.createElement('link'); css.rel = 'stylesheet';
+    css.href = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css'; document.head.appendChild(css);
+    const js = document.createElement('script'); js.src = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js';
+    js.onload = () => ok(window.L); js.onerror = () => { leafletPronto = null; falha(new Error('não foi possível carregar o mapa')); };
+    document.head.appendChild(js);
+  });
+  return leafletPronto;
+}
+const corCss = v => getComputedStyle(document.documentElement).getPropertyValue(String(v).replace(/^var\((--[\w-]+)\)$/, '$1')).trim() || '#7A8A82';
+async function abrirMapa(cidade){
+  const todos = listaFrotaFiltrada().filter(temPos);
+  const lista = cidade ? todos.filter(v => cidadeDe(v) === cidade) : todos;
+  $('mapaTitulo').textContent = (cidade ? cidade : 'Toda a frota') + ' · ' + lista.length + ' veículo(s) · último ping do vFleets';
+  const sts = ORDEM.filter(st => lista.some(v => v.status === st));
+  $('mapaLeg').innerHTML = sts.map(st => `<span><i style="--c:${(STATUS[st] || {}).c}"></i>${esc((STATUS[st] || {}).txt || st)}</span>`).join('') + '<span class="sub">· apagado = GPS antigo</span>';
+  $('ovMapa').classList.add('aberto');
+  let L;
+  try { L = await carregarLeaflet(); } catch (e) { $('mapa').innerHTML = '<div class="vazio">' + esc(e.message) + '</div>'; return; }
+  if (!mapaObj) {
+    mapaObj = L.map('mapa', { preferCanvas: true });
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(mapaObj);
+  }
+  if (mapaCamada) mapaCamada.remove();
+  mapaCamada = L.featureGroup();
+  lista.forEach(v => {
+    const cor = corCss((STATUS[v.status] || {}).c || 'var(--cinza)'), velho = !v.gps.ok;
+    const m = L.circleMarker([v.gps.lat, v.gps.lng], { radius: 9, color: '#fff', weight: 2, fillColor: cor, fillOpacity: velho ? 0.35 : 0.95 });
+    m.bindTooltip(String(v.num), { permanent: lista.length <= 60, direction: 'top', offset: [0, -8], className: 'mapa-rot' });
+    m.bindPopup(`<b style="font-size:15px">${vtxt(v.num)}</b> ${v.placa ? '· ' + esc(v.placa) : ''}<br>${esc((STATUS[v.status] || {}).txt || v.status)} · ${esc(cidadeDe(v))}<br>
+      ${v.gps.ref ? esc(v.gps.ref) + '<br>' : ''}Última posição: ${esc(v.gps.quando || '—')} (${esc(pingTxt(v))})
+      ${v.proxima ? '<br>Próxima: ' + esc(hd(v.proxima.dia, v.proxima.h)) + ' · ' + esc(v.proxima.op) : ''}
+      <br><a href="#" data-abrir-v="${esc(v.num)}">Ver detalhes</a> · <a target="_blank" href="https://www.google.com/maps?q=${v.gps.lat},${v.gps.lng}">Google Maps</a>`);
+    mapaCamada.addLayer(m);
+  });
+  mapaCamada.addTo(mapaObj);
+  setTimeout(() => {
+    mapaObj.invalidateSize();
+    if (lista.length) mapaObj.fitBounds(mapaCamada.getBounds(), { padding: [40, 40], maxZoom: 15 });
+    else mapaObj.setView([-12.92, -38.46], 10);
+  }, 60);
+}
+$('mapaFechar').onclick = () => $('ovMapa').classList.remove('aberto');
+$('mapa').addEventListener('click', ev => {
+  const a = ev.target.closest('[data-abrir-v]'); if (!a) return;
+  ev.preventDefault(); $('ovMapa').classList.remove('aberto'); abrirVeiculo(a.dataset.abrirV);
+});
 
 function renderGrade(){
   const q = $('busca').value.trim().toUpperCase();
@@ -1316,6 +1615,8 @@ function trocarVista(v){
   });
   try { localStorage.setItem('vistaPainel', v); } catch (e) {}
   if (v === 'escalas' && dados) renderEscalas();
+  if (v === 'historico' && dados) renderHistorico();
+  if (v === 'frota' && dados) renderFrotaModo();
 }
 document.querySelectorAll('.abas button').forEach(b => b.onclick = () => trocarVista(b.dataset.vista));
 $('escBusca').addEventListener('input', () => dados && renderEscalas());
@@ -1478,7 +1779,7 @@ setInterval(tocarVideo, 60000);
 $('btnTema').onclick = () => aplicarTema(document.documentElement.dataset.tema === 'escuro' ? 'claro' : 'escuro');
 
 /* ---------- início ---------- */
-$('busca').addEventListener('input', () => dados && renderGrade());
+$('busca').addEventListener('input', () => { if (dados) { renderGrade(); renderLocal(); } });
 $('btnAtualizar').onclick = carregar;
 setInterval(() => {
   const d = new Date(Date.now() + offsetRelogio*1000);
